@@ -2,6 +2,7 @@ from src.ui.workbench import (
     DAYS,
     OSMIUM,
     PEPPER,
+    comparison_payload,
     day_summary,
     overview,
     parse_params,
@@ -52,6 +53,17 @@ def test_replay_payload_traces_a_full_day():
     assert len(payload["equity"]) == 10000
     assert payload["fills"] == len(payload["fill_log"])
     assert payload["total_pnl"] == round(sum(payload["product_pnl"].values()), 2)
+
+
+def test_comparison_payload_uses_the_tracked_record():
+    result = comparison_payload("none")
+    assert result["partitions"] == {
+        "evaluated_rounds": [1, 2],
+        "held_out_rounds": [2],
+        "held_out_days": [0, 1],
+    }
+    assert set(result["candidates"]) == {"round_1", "round_2"}
+    assert all(row["total_fills"] >= 0 for row in result["comparison_summary"])
 
 
 def test_overview_samples_both_goods_across_the_record():

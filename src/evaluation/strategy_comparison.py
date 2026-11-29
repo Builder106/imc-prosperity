@@ -90,6 +90,7 @@ def compare_candidate_strategies(
     held_out_days: Sequence[int] | None = DEFAULT_HELD_OUT_DAYS,
     match_trades: str = "worse",
     data_dirs: dict[int, Path] | None = None,
+    day_entries: Sequence[tuple[int, int, Path, Path]] | None = None,
 ) -> dict[str, Any]:
     """Compare multiple candidate strategies across rounds and held-out days."""
     if match_trades not in {"all", "worse", "none"}:
@@ -111,52 +112,61 @@ def compare_candidate_strategies(
     held_out_rounds_set = set(held_out_rounds) if held_out_rounds is not None else set()
     held_out_days_set = set(held_out_days) if held_out_days is not None else set()
 
-    active_data_dirs = data_dirs if data_dirs is not None else ROUND_DATA_DIRS
-
     round_price_files: dict[int, list[tuple[int, Path, Path]]] = {}
-    for round_num in rounds:
-        data_dir = active_data_dirs.get(round_num)
-        if data_dir is None or not data_dir.is_dir():
-            raise ValueError(
-                f"Historical replay data is available for rounds 1 and 2, not {round_num}"
-            )
+    if day_entries is not None:
+        for round_num, day_num, prices_path, trades_path in day_entries:
+            if round_num not in rounds:
+                continue
+            if not prices_path.is_file() or not trades_path.is_file():
+                raise FileNotFoundError(f"Missing replay data for round {round_num} day {day_num}")
+            round_price_files.setdefault(round_num, []).append((day_num, prices_path, trades_path))
+        missing_rounds = [round_num for round_num in rounds if round_num not in round_price_files]
+        if missing_rounds:
+            raise ValueError(f"No replay days supplied for rounds: {missing_rounds}")
+    else:
+        active_data_dirs = data_dirs if data_dirs is not None else ROUND_DATA_DIRS
+        for round_num in rounds:
+            data_dir = active_data_dirs.get(round_num)
+            if data_dir is None or not data_dir.is_dir():
+                raise ValueError(
+                    f"Historical replay data is available for rounds 1 and 2, not {round_num}"
+                )
 
-        found_price_files = sorted(
-            data_dir.glob(f"prices_round_{round_num}_day_*.csv"),
-            key=lambda path: int(
-                re.search(r"_day_(-?\d+)\.csv(?:\.gz)?$", path.name).group(1)  # type: ignore[union-attr]
-            ),
-        )
-        if not found_price_files:
-            # Check for gzipped price files
             found_price_files = sorted(
-                data_dir.glob(f"prices_round_{round_num}_day_*.csv.gz"),
+                data_dir.glob(f"prices_round_{round_num}_day_*.csv"),
                 key=lambda path: int(
                     re.search(r"_day_(-?\d+)\.csv(?:\.gz)?$", path.name).group(1)  # type: ignore[union-attr]
                 ),
             )
-        if not found_price_files:
-            raise FileNotFoundError(f"No price data found for round {round_num} in {data_dir}")
+            if not found_price_files:
+                found_price_files = sorted(
+                    data_dir.glob(f"prices_round_{round_num}_day_*.csv.gz"),
+                    key=lambda path: int(
+                        re.search(r"_day_(-?\d+)\.csv(?:\.gz)?$", path.name).group(1)  # type: ignore[union-attr]
+                    ),
+                )
+            if not found_price_files:
+                raise FileNotFoundError(f"No price data found for round {round_num} in {data_dir}")
 
-        day_entries: list[tuple[int, Path, Path]] = []
-        for prices_path in found_price_files:
-            day_match = re.search(r"_day_(-?\d+)\.csv(?:\.gz)?$", prices_path.name)
-            if day_match is None:
-                raise ValueError(f"Could not read day number from {prices_path.name}")
-            day_num = int(day_match.group(1))
+            found_days: list[tuple[int, Path, Path]] = []
+            for prices_path in found_price_files:
+                day_match = re.search(r"_day_(-?\d+)\.csv(?:\.gz)?$", prices_path.name)
+                if day_match is None:
+                    raise ValueError(f"Could not read day number from {prices_path.name}")
+                day_num = int(day_match.group(1))
 
-            trades_path = data_dir / f"trades_round_{round_num}_day_{day_num}.csv"
-            if not trades_path.is_file():
-                gz_trades = trades_path.with_name(trades_path.name + ".gz")
-                if gz_trades.is_file():
-                    trades_path = gz_trades
-                else:
-                    raise FileNotFoundError(
-                        f"No trade data found for round {round_num} day {day_num}"
-                    )
-            day_entries.append((day_num, prices_path, trades_path))
+                trades_path = data_dir / f"trades_round_{round_num}_day_{day_num}.csv"
+                if not trades_path.is_file():
+                    gz_trades = trades_path.with_name(trades_path.name + ".gz")
+                    if gz_trades.is_file():
+                        trades_path = gz_trades
+                    else:
+                        raise FileNotFoundError(
+                            f"No trade data found for round {round_num} day {day_num}"
+                        )
+                found_days.append((day_num, prices_path, trades_path))
 
-        round_price_files[round_num] = day_entries
+            round_price_files[round_num] = found_days
 
     candidate_results: dict[str, Any] = {}
     candidate_summaries: list[dict[str, Any]] = []

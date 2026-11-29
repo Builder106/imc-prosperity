@@ -150,6 +150,31 @@ def test_compare_candidate_strategies_validation():
         compare_candidate_strategies(rounds=[5])
 
 
+def test_compare_candidate_strategies_accepts_explicit_days(mock_round_data: dict[int, Path]):
+    entries = []
+    for round_num, data_dir in mock_round_data.items():
+        entries.append(
+            (
+                round_num,
+                0,
+                data_dir / f"prices_round_{round_num}_day_0.csv",
+                data_dir / f"trades_round_{round_num}_day_0.csv",
+            )
+        )
+
+    result = compare_candidate_strategies(
+        candidates=[CandidateStrategy("buyer", lambda: ScriptedTrader(1), {"X": 10})],
+        rounds=[1, 2],
+        held_out_rounds=[2],
+        held_out_days=[],
+        match_trades="none",
+        day_entries=entries,
+    )
+
+    assert result["candidates"]["buyer"]["metrics"]["overall"]["day_count"] == 2
+    assert result["candidates"]["buyer"]["metrics"]["held_out"]["day_count"] == 1
+
+
 def test_compare_candidate_strategies_live_round1(mock_round_data: dict[int, Path]):
     data_dirs = None if ROUND_DATA_DIRS[1].is_dir() else mock_round_data
     result = compare_candidate_strategies(

@@ -19,8 +19,8 @@ retrieval quality and strategy outcomes.
 ## v1.2: Strategy comparison
 
 - [x] Compare candidate strategies on held-out days and rounds.
-- [ ] Show the retrieved sources and replay results beside each strategy answer.
-- [ ] Add a Streamlit comparison view if the command-line results prove useful.
+- [x] Show the retrieved sources and replay results beside each strategy answer.
+- [x] Add a Streamlit comparison view using the same evaluator as the command-line report.
 
 ## Out of Scope
 

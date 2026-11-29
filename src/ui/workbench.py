@@ -6,8 +6,9 @@ import csv
 import gzip
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Any, TypedDict, cast
 
+from src.evaluation.strategy_comparison import compare_candidate_strategies
 from src.evaluation.strategy_replay import load_trader, run_day
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -15,7 +16,7 @@ INTARA_DIR = PROJECT_ROOT / "static" / "intara"
 DAYS = (-2, -1, 0, 1)
 TRADERS = (1, 2)
 MATCHES = ("worse", "all", "none")
-LAYERS = ("ground", "trader", "notes", "index")
+LAYERS = ("ground", "trader", "notes", "compare", "index")
 PEPPER = "INTARIAN_PEPPER_ROOT"
 OSMIUM = "ASH_COATED_OSMIUM"
 DAY_SOURCES = {-2: "Round 1", -1: "Round 1", 0: "Round 1", 1: "Round 2"}
@@ -137,6 +138,22 @@ def replay_payload(trader_round: int, day: int, match: str) -> ReplayPayload:
         "equity": cast(list[float], result["equity"]),
         "fill_log": [list(fill) for fill in fill_log],
     }
+
+
+def comparison_payload(match: str = "worse") -> dict[str, Any]:
+    """Compare both built-in Traders on the four tracked workbench days."""
+    entries = []
+    for day in DAYS:
+        prices, trades = day_files(day)
+        entries.append((2 if day == 1 else 1, day, prices, trades))
+    return compare_candidate_strategies(
+        candidates=TRADERS,
+        rounds=TRADERS,
+        held_out_rounds=(2,),
+        held_out_days=(0, 1),
+        match_trades=match,
+        day_entries=entries,
+    )
 
 
 def overview(stride: int = 25) -> Overview:

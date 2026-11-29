@@ -15,6 +15,7 @@ from src.ui.workbench import (
     Overview,
     Place,
     ReplayPayload,
+    comparison_payload,
     day_summary,
     overview,
     parse_params,
@@ -31,6 +32,7 @@ TITLES = {
     "trader": "TradeTell | Replay a Trader",
     "notes": "TradeTell | Field notes",
     "index": "TradeTell | Index",
+    "compare": "TradeTell | Compare Traders",
 }
 EXAMPLE_PROMPTS = (
     "What does the wiki say about Intarian Pepper Root and Ash-Coated Osmium?",
@@ -38,6 +40,11 @@ EXAMPLE_PROMPTS = (
     "How does the Market Access Fee bid work in Round 2?",
     "Write a market-making Trader class for ASH_COATED_OSMIUM.",
 )
+MATCH_LABELS = {
+    "worse": "Only trades through the resting price",
+    "all": "Trades at or through the resting price",
+    "none": "Displayed book only",
+}
 
 params = parse_params(st.query_params.to_dict())
 layer = params["layer"]
@@ -51,7 +58,7 @@ st.set_page_config(
 st.html(f"<style>{(PROJECT_ROOT / 'src/ui/app.css').read_text(encoding='utf-8')}</style>")
 # The section mounts after its script loads; reserving its height keeps the notes and index from
 # jumping down under it. Measured at 1440 and 390 px wide.
-RESERVED_HEIGHT = {"notes": (530, 446), "index": (504, 421)}
+RESERVED_HEIGHT = {"notes": (530, 446), "index": (504, 421), "compare": (504, 421)}
 if layer in RESERVED_HEIGHT:
     desktop, phone = RESERVED_HEIGHT[layer]
     st.html(
@@ -78,6 +85,11 @@ def cached_day_summary(day: int) -> DaySummary:
 @st.cache_data(show_spinner=False)
 def summaries() -> list[DaySummary]:
     return [cached_day_summary(day) for day in DAYS]
+
+
+@st.cache_data(show_spinner=False)
+def strategy_comparison(match: str = "worse"):
+    return comparison_payload(match)
 
 
 # The section reports state through these callbacks, which run before the script reruns.
@@ -183,6 +195,24 @@ def render_sources(source_documents):
             st.code(doc.page_content, language="text")
 
 
+def render_replay_results(match: str = "worse") -> None:
+    result = strategy_comparison(match)
+    with st.expander("Recorded replay results"):
+        _comparison_table(result)
+        st.caption(
+            "Both built-in Traders were replayed on the four tracked days. "
+            "These results are evidence from the archive, not a forecast."
+        )
+
+
+def render_answer_evidence(source_documents) -> None:
+    sources_column, replay_column = st.columns(2)
+    with sources_column:
+        render_sources(source_documents)
+    with replay_column:
+        render_replay_results()
+
+
 def bridge_secrets() -> None:
     # On Streamlit Cloud, secrets aren't automatically in os.environ; bridge the config keys
     # across so the os.getenv-based model config picks them up. Locally this no-ops.
@@ -222,7 +252,7 @@ def render_notes() -> None:
             with st.chat_message(message["role"]):
                 st.markdown(message["content"])
                 if message["role"] == "assistant":
-                    render_sources(message.get("sources", []))
+                    render_answer_evidence(message.get("sources", []))
 
         prompt = st.chat_input("Ask about a good, a rule, or a Trader class") or pending
         if prompt:
@@ -240,7 +270,7 @@ def render_notes() -> None:
                         sources = []
                         st.exception(exc)
                 st.markdown(answer)
-                render_sources(sources)
+                render_answer_evidence(sources)
             st.session_state.messages.append(
                 {"role": "assistant", "content": answer, "sources": sources}
             )
@@ -256,6 +286,55 @@ def _day_label(day: int) -> str:
 
 def _n(value: float) -> str:
     return f"{value:,.1f}".removesuffix(".0")
+
+
+def _comparison_table(result) -> None:
+    rows = []
+    for summary in result["comparison_summary"]:
+        ratio = summary["held_out_return_to_drawdown"]
+        rows.append(
+            "<tr>"
+            f"<th scope='row'>{html.escape(str(summary['candidate']))}</th>"
+            f"<td>{_n(summary['overall_pnl'])}</td>"
+            f"<td>{_n(summary['held_out_pnl'])}</td>"
+            f"<td>{_n(summary['overall_drawdown'])}</td>"
+            f"<td>{'Not available' if ratio is None else _n(ratio)}</td>"
+            f"<td>{summary['rank_held_out']}</td>"
+            "</tr>"
+        )
+    st.html(
+        f"""
+        <div class="comparison-table" tabindex="0" role="region" aria-label="Strategy comparison table">
+          <table>
+            <caption>Built-in Traders on the tracked Prosperity 4 record</caption>
+            <thead><tr><th scope="col">Trader</th><th scope="col">Overall P&amp;L</th>
+            <th scope="col">Held-out P&amp;L</th><th scope="col">Drawdown</th>
+            <th scope="col">Held-out return to drawdown</th><th scope="col">Held-out rank</th></tr></thead>
+            <tbody>{"".join(rows)}</tbody>
+          </table>
+        </div>
+        """
+    )
+
+
+def render_comparison() -> None:
+    with st.container(key="compare"):
+        st.html(
+            "<div class='comparison-intro'><h2>Compare the built-in Traders</h2>"
+            "<p>Replay the Round 1 and Round 2 Traders on the same four recorded days, "
+            "then compare the held-out results before trusting a strategy.</p></div>"
+        )
+        match = st.selectbox(
+            "Public trade matching rule",
+            MATCHES,
+            format_func=MATCH_LABELS.__getitem__,
+        )
+        result = strategy_comparison(match)
+        _comparison_table(result)
+        st.caption(
+            "Held-out results include day 0, day 1, and Round 2. Queue priority, "
+            "conversions, and Round 2 market access bids are not modeled."
+        )
 
 
 def render_index() -> None:
@@ -288,6 +367,7 @@ def render_index() -> None:
                 <li><a href="?layer=ground">Ground</a>: the four days as one section, with the order book at any tick.</li>
                 <li><a href="?layer=trader">Your Trader</a>: replay the built-in Round {TRADERS[0]} or Round {TRADERS[-1]} Trader through any day.</li>
                 <li><a href="?layer=notes">Field notes</a>: ask the competition wiki, the market archive and the code examples.</li>
+                <li><a href="?layer=compare">Compare Traders</a>: replay both built-in Traders on the tracked record.</li>
               </ul>
               <h2>About the data</h2>
               <p>The record comes from the Prosperity 4 data capsules: days {_day_label(-2)[4:]}, {_day_label(-1)[4:]} and 0 from Round 1, and day 1 from Round 2. Each tick holds up to three bid and three ask levels per good, plus the public trades at that tick.</p>
@@ -323,6 +403,8 @@ if layer == "notes":
     render_notes()
 elif layer == "index":
     render_index()
+elif layer == "compare":
+    render_comparison()
 
 # Streamlit hides <footer> elements, so the band is a div with the contentinfo role.
 st.html(
@@ -334,6 +416,7 @@ st.html(
           <a href="https://github.com/Builder106/imc-prosperity">Source on GitHub</a>
           <a href="https://prosperity.imc.com/">IMC Prosperity</a>
           <a href="?layer=index">Index</a>
+          <a href="?layer=compare">Compare Traders</a>
         </nav>
         <p class="tt-foot__note">A study tool built on the Prosperity 4 data capsules. Not made by or affiliated with IMC.</p>
       </div>

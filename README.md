@@ -28,13 +28,14 @@ The section is a Streamlit v2 component: HTML, CSS and JavaScript mounted in the
 
 - Answer questions about IMC Prosperity rules, mechanics, and market concepts
 - Draft Trader classes for review and testing
-- Show the retrieved material behind each answer
+- Show the retrieved material and recorded replay results beside each answer
 
 ## Features
 
 - **Ground**: four recorded days as one price section; zoom into a day to split the goods onto their own scales and read three levels of book, the spread and public trades at any tick
 - **Your Trader**: replay the built-in Round 1 or Round 2 Trader through a full recorded day with one of three public-trade matching rules; fills, position, P&L, drawdown and rejections sit on the same ticks
 - **Field notes**: conversational research with chat history, retrieved source passages, and example questions
+- **Compare Traders**: the two built-in Traders replayed on the same four recorded days, with held-out P&L, drawdown, and rank
 - **Index**: every day and layer as plain links and tables, with per-day open, close and range
 - **Multi-source search**: Searches across three in-process knowledge stores (rules wiki, historical trading data, and code examples)
 - **Groq inference**: Uses `llama-3.3-70b-versatile` by default when answering questions
@@ -115,7 +116,8 @@ streamlit run app.py
 
 1. On **Ground**, drag the probe or use the arrow keys (Shift for ten ticks, Page Up and Page Down for a hundred). Pick a day under the section to zoom in. The URL keeps the day and tick, so a link opens the same place.
 2. Choose **Your Trader** in the legend, then a Trader, a day and a matching rule. The replay reruns on each change. Read the fill rules under the results before interpreting its P&L.
-3. Choose **Field notes** to ask about rules or strategies. Expand **Sources** under an answer to read the retrieved passages.
+3. Choose **Field notes** to ask about rules or strategies. Each answer keeps its retrieved passages beside the replay evidence from the four tracked days.
+4. Choose **Compare Traders** to change the public-trade matching rule and compare both built-in Traders on the same record.
 
 ### Working with trading logs
 

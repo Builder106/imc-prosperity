@@ -230,7 +230,7 @@ function createSection(component) {
   }
 
   // --- Geometry ---------------------------------------------------------------------------
-  const strip = () => st.layer === "notes" || st.layer === "index";
+  const strip = () => st.layer === "notes" || st.layer === "compare" || st.layer === "index";
   function frame() {
     const mobile = st.w < 900;
     // The plot sits inside a panel; this inner margin matches --margin on .tt-section.
@@ -631,7 +631,7 @@ function createSection(component) {
   }
 
   function pulsePhase() {
-    if (reduced() || st.grow < 1 || !st.inView || document.hidden || st.layer === "notes" || st.layer === "index") return null;
+    if (reduced() || st.grow < 1 || !st.inView || document.hidden || strip()) return null;
     const t = (gsap.ticker.time % 5) / 2.6;
     return t <= 1 ? t : null;
   }
@@ -686,6 +686,7 @@ function createSection(component) {
   function headCopy() {
     const layer = st.layer;
     if (layer === "notes") return ["Field <em>notes</em>", "Questions go to the Prosperity 4 wiki, the recorded market and the code examples. Every answer lists the passages it used."];
+    if (layer === "compare") return ["Compare the <em>Traders</em>", "Replay both built-in Traders on the same four recorded days and inspect the held-out results."];
     if (layer === "index") return ["The <em>index</em>", "Every recorded day and every layer of the section, as plain links."];
     if (layer === "trader") {
       const s = st.settings;
@@ -950,7 +951,7 @@ function createSection(component) {
       const toTL = data.layer === "trader" ? 1 : 0;
       if (reduced()) st.tl = toTL; else gsap.to(st, { tl: toTL, duration: 0.7, ease: "power3.inOut", onUpdate: () => { st.dirty = true; } });
       if (data.layer === "trader" && st.settings) zoomTo(DAYS.indexOf(st.settings.day), false);
-      else if (data.layer === "notes" || data.layer === "index") zoomTo(null, false);
+      else if (strip()) zoomTo(null, false);
     }
     renderHead(layerChanged);
     renderCore();

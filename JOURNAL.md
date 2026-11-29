@@ -4,6 +4,10 @@
 > happen — retrospectives need this raw material to land. Reverse-chronological;
 > one paragraph max per entry.
 
+## 2026-11-28: Put replay evidence next to strategy answers #decision
+
+Field notes now place their retrieved passages beside a compact replay comparison, and a separate Compare Traders view runs both built-in Traders on the same four tracked days. The view passes those real files through the existing strategy comparison evaluator rather than maintaining a second scoring path. It labels the held-out split and the simulator's limits so readers can use the results as evidence without mistaking them for a competition forecast. This completes the v1.2 strategy comparison work.
+
 ## 2026-11-07: Compare candidate strategies on held-out days and rounds #decision
 
 Added a deterministic strategy comparison module (`src.evaluation.strategy_comparison`) that evaluates multiple candidate strategies across bundled historical rounds and partitions market data into in-sample and out-of-sample (held-out) days and rounds. Candidates can be built-in round strategies or external strategy scripts. The evaluation reports aggregate P&L, maximum drawdown, return-to-drawdown ratios, fills, volume, order-limit rejections, and an overfit gap metric comparing mean daily P&L between in-sample and held-out segments to identify generalization failures before deployment. Both JSON and ASCII table outputs are supported from the command line, with seamless delegation via `--compare` on `src.evaluation.strategy_replay`.
