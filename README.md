@@ -12,34 +12,39 @@
 [![Live demo](https://img.shields.io/badge/demo-live-success.svg)](https://tradetell.streamlit.app)
 [![Built with Streamlit](https://img.shields.io/badge/built%20with-Streamlit-FF4B4B.svg)](https://streamlit.io)
 
-> **A workbench for the IMC Prosperity 4 market.** Read four recorded days tick by tick, replay a built-in Trader through any of them, and ask the competition wiki with sources.
+TradeTell is a study tool for the IMC Prosperity 4 market. It lets you read four recorded days tick by tick, replay a built-in Trader through any day, and ask the competition wiki with the source passages beside each answer.
 
-## What is TradeTell?
+## What TradeTell does
 
-TradeTell is a study tool for IMC Prosperity 4, IMC's online algorithmic trading challenge. It draws the recorded Prosperity 4 market on Intara as one section. Both goods opened at 10,000 XIRECs: Ash-Coated Osmium stayed there, and Intarian Pepper Root climbed about 1,000 a day to 14,000. Move the probe along the section to open the order book at any tick. Switch on the Trader layer to replay a built-in Round 1 or Round 2 Trader through a full day and see its fills and P&L on the same ticks. Open the field notes to ask the competition wiki, market data and code examples, with the passages behind each answer.
+The market view draws the recorded Prosperity 4 data for Intara as one continuous section. Both goods opened at 10,000 XIRECs. Ash-Coated Osmium stayed there, while Intarian Pepper Root rose by about 1,000 per day to 14,000.
+
+Use the probe to inspect the order book at any tick. The Trader view replays a built-in Round 1 or Round 2 Trader through a full day and puts fills and P&L on the same timeline. Field notes search the competition wiki, market data, and code examples, then show the passages used for each answer.
 
 The ground and Trader layers work without an API key. The assistant needs a Groq API key and builds its search index when you first ask a question.
 
-**Live app:** [tradetell.streamlit.app](https://tradetell.streamlit.app)
+Live app: [tradetell.streamlit.app](https://tradetell.streamlit.app)
 
-## Technical overview
+## How the app is built
 
-The section is a Streamlit v2 component: HTML, CSS and JavaScript mounted in the page DOM. It draws four full days (40,000 ticks per good) on a canvas. The browser fetches the gzipped day files from Streamlit's static folder and decompresses them itself, and Python replays the Traders from the same files. The field notes search the local wiki, market, and code corpora to:
+The market section is a Streamlit v2 component made from HTML, CSS, and JavaScript mounted in the page DOM. It draws four full days, or 40,000 ticks per good, on a canvas. The browser fetches the gzipped day files from Streamlit's static folder and decompresses them locally. Python replays the Traders from those same files.
 
-- Answer questions about IMC Prosperity rules, mechanics, and market concepts
-- Draft Trader classes for review and testing
-- Show the retrieved material and recorded replay results beside each answer
+Field notes search three local corpora:
 
-## Features
+- the rules wiki
+- historical trading data
+- code examples
 
-- **Ground**: four recorded days as one price section; zoom into a day to split the goods onto their own scales and read three levels of book, the spread and public trades at any tick
-- **Your Trader**: replay the built-in Round 1 or Round 2 Trader through a full recorded day with one of three public-trade matching rules; fills, position, P&L, drawdown and rejections sit on the same ticks
-- **Field notes**: conversational research with chat history, retrieved source passages, and example questions
-- **Compare Traders**: the two built-in Traders replayed on the same four recorded days, with held-out P&L, drawdown, and rank
-- **Index**: every day and layer as plain links and tables, with per-day open, close and range
-- **Multi-source search**: Searches across three in-process knowledge stores (rules wiki, historical trading data, and code examples)
-- **Groq inference**: Uses `llama-3.3-70b-versatile` by default when answering questions
-- **Trading log analyzer**: A separate command summarizes competition logs
+The answer includes the retrieved material and the recorded replay results. The tool can also draft Trader classes for review and testing.
+
+## Main views
+
+- `Ground` shows the four recorded days as one price section. Zooming into a day gives each good its own scale and exposes three book levels, the spread, and public trades at any tick.
+- `Your Trader` replays a built-in Trader through a full day. Choose one of three public-trade matching rules, then inspect fills, position, P&L, drawdown, and rejected orders on the same ticks.
+- `Field notes` keeps chat history, retrieved passages, and example questions together.
+- `Compare Traders` replays both built-in Traders on the same record and reports held-out P&L, drawdown, and rank.
+- `Index` lists every day and layer, with each day's open, close, and range.
+- The default language model for questions is `llama-3.3-70b-versatile`.
+- A separate command summarizes competition trading logs.
 
 ## How it works
 
@@ -50,7 +55,7 @@ Everything except the call to Groq runs inside the Streamlit process.
   <img src="assets/diagrams/rag-flow.png" alt="Inside the Streamlit process, the app asks GroqRagChain, which queries a combined retriever that searches local vector stores for the wiki, trading data, and code. The chain sends one prompt to the Groq API outside the process and returns the answer to the app." width="720">
 </picture>
 
-Streamlit passes the question to GroqRagChain. Its combined retriever searches the local wiki, trading, and code stores and fuses the three rankings. The chain trims that context to fit Groq's token limit and sends one prompt, and Streamlit shows the answer with its source documents. [Editable HTML source](assets/diagrams/rag-flow.html).
+Streamlit passes the question to GroqRagChain. Its combined retriever searches the local wiki, trading, and code stores, fuses the rankings, trims the result to fit Groq's token limit, and sends one prompt. Streamlit then shows the answer with its source documents. [Editable HTML source](assets/diagrams/rag-flow.html).
 
 The vector stores are built in memory when the first question is asked. Streamlit
 caches the assembled retriever, but the first question still processes and embeds
@@ -58,19 +63,16 @@ the corpus.
 
 ## Project structure
 
-- **`app.py`**: Streamlit entry point; reads the layer and probe from the URL and mounts the section
-- **`src/ui/`**: the section component (`ground/`), its Python wrapper, and data and URL helpers
-- **`static/intara/`**: the four recorded days, gzipped, served to the browser and read by the replay
-- **`src/`**: source code
-  - **`rag/`**: RAG system
-    - **`build_rag_system.py`**: document processing, vector stores, retriever, chain
-    - **`groq_llm.py`**: `GroqRagChain` (Groq-backed, swappable backend)
-    - **`model_config.py`**: env-driven model/embedding configuration
-    - **`process_raw_trading_data.py`**: trading-data processing
-  - **`algorithms/`**: round-by-round trading algorithms
-  - **`utils/`**: Notion scraper and trading-log tools
-- **`data/`**: `prosperity_wiki/` (Markdown) and `trading_data/`
-- **`tests/`**: pytest suite (offline; network mocked)
+| Path | Purpose |
+| --- | --- |
+| `app.py` | Streamlit entry point. Reads the layer and probe from the URL and mounts the section. |
+| `src/ui/` | Section component (`ground/`), its Python wrapper, and data and URL helpers. |
+| `static/intara/` | Four gzipped recorded days used by the browser and replay code. |
+| `src/rag/` | Document processing, vector stores, retrieval, and the Groq-backed chain. |
+| `src/algorithms/` | Round-by-round trading algorithms. |
+| `src/utils/` | Notion scraper and trading-log tools. |
+| `data/` | `prosperity_wiki/` Markdown and `trading_data/`. |
+| `tests/` | Offline pytest suite with network calls mocked. |
 
 ## Getting started
 
@@ -114,10 +116,10 @@ streamlit run app.py
 
 ## Usage
 
-1. On **Ground**, drag the probe or use the arrow keys (Shift for ten ticks, Page Up and Page Down for a hundred). Pick a day under the section to zoom in. The URL keeps the day and tick, so a link opens the same place.
-2. Choose **Your Trader** in the legend, then a Trader, a day and a matching rule. The replay reruns on each change. Read the fill rules under the results before interpreting its P&L.
-3. Choose **Field notes** to ask about rules or strategies. Each answer keeps its retrieved passages beside the replay evidence from the four tracked days.
-4. Choose **Compare Traders** to change the public-trade matching rule and compare both built-in Traders on the same record.
+1. On `Ground`, drag the probe or use the arrow keys. Shift moves ten ticks, and Page Up or Page Down moves one hundred. Pick a day under the section to zoom in. The URL keeps the day and tick, so a link opens the same place.
+2. In `Your Trader`, choose a Trader, a day, and a matching rule. The replay runs again after each change. Read the fill rules under the results before interpreting its P&L.
+3. In `Field notes`, ask about rules or strategies. Each answer keeps its retrieved passages beside the replay evidence from the four tracked days.
+4. In `Compare Traders`, choose a public-trade matching rule and compare both built-in Traders on the same record.
 
 ### Working with trading logs
 
