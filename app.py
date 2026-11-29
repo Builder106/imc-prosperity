@@ -240,6 +240,28 @@ def render_notes() -> None:
     if "messages" not in st.session_state:
         st.session_state.messages = []
     with st.container(key="notes"):
+        st.html(
+            """
+            <figure class="notes-sources" aria-labelledby="notes-sources-title">
+              <div class="notes-sources__head">
+                <h2 id="notes-sources-title">How Field Notes builds an answer</h2>
+                <p>A question is matched against the project material before the model writes.</p>
+              </div>
+              <div class="notes-sources__flow">
+                <p class="notes-sources__question">Your question</p>
+                <ol class="notes-sources__corpora">
+                  <li>Competition wiki</li>
+                  <li>Discord notes</li>
+                  <li>Recorded market</li>
+                  <li>Code examples</li>
+                </ol>
+                <p class="notes-sources__join">Retrieved passages</p>
+                <p class="notes-sources__answer">Answer with sources</p>
+              </div>
+              <figcaption>Replay results are separate archive evidence. They appear beside the retrieved passages after each answer.</figcaption>
+            </figure>
+            """
+        )
         pending = st.session_state.pop("pending_prompt", None)
         if not st.session_state.messages and not pending:
             st.html('<p class="notes-start">Start with a question</p>')

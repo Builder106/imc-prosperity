@@ -47,6 +47,25 @@ html, .stApp { background: var(--space); }
   background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
+/* Field Notes makes its evidence trail visible before a question is asked. */
+.notes-sources {
+  display: grid; gap: 16px; margin: 8px 0 24px; padding: 20px;
+  border: 1px solid var(--line); border-radius: 15px; background: var(--glass);
+}
+.notes-sources__head { display: grid; gap: 4px; }
+.notes-sources__head h2 { margin: 0; font-family: var(--display); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; }
+.notes-sources__head p, .notes-sources figcaption { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
+.notes-sources__flow { display: grid; grid-template-columns: minmax(8rem, 0.9fr) minmax(11rem, 1.3fr) minmax(8rem, 0.9fr) minmax(8rem, 0.9fr); gap: 10px; align-items: center; }
+.notes-sources__question, .notes-sources__join, .notes-sources__answer {
+  position: relative; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 0.875rem; font-weight: 600; line-height: 1.25;
+}
+.notes-sources__question { color: var(--dust); }
+.notes-sources__join { color: var(--osmium); background: rgba(143, 211, 232, 0.08); }
+.notes-sources__answer { color: var(--dust); background: rgba(7, 81, 226, 0.32); }
+.notes-sources__question::after, .notes-sources__join::after { content: "→"; position: absolute; top: 50%; right: -18px; z-index: 1; translate: 0 -50%; color: var(--osmium); font-size: 1.1rem; }
+.notes-sources__corpora { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.notes-sources__corpora li { padding: 8px 10px; border-left: 2px solid var(--pepper); background: rgba(255, 255, 255, 0.04); color: var(--dust); font-size: 0.75rem; line-height: 1.25; }
+
 /* Suggested questions read like Prosperity's FAQ: one row each, a hairline under it, a plus at the end. */
 .st-key-notes .stButton { width: 100%; }
 .st-key-notes .st-key-clear .stButton { width: auto; }
@@ -158,6 +177,9 @@ html, .stApp { background: var(--space); }
 @media (max-width: 900px) {
   :root { --margin: 16px; }
   .st-key-notes, .st-key-index, .st-key-compare { padding: 0 var(--margin) 48px; }
+  .notes-sources { padding: 16px; }
+  .notes-sources__flow { grid-template-columns: 1fr; }
+  .notes-sources__question::after, .notes-sources__join::after { top: auto; right: auto; bottom: -18px; left: 50%; translate: -50% 0; rotate: 90deg; }
   .ix table { font-size: 0.8125rem; }
   .ix th, .ix td { padding-right: 8px; }
   .tt-foot { padding: 32px 0 calc(104px + env(safe-area-inset-bottom)); }

@@ -137,3 +137,11 @@ weights wiki / trading / code stores separately so algorithm requests pull real 
 ## 2026-10-23: Reject Any annotations and warnings in CI #decision
 
 Ruff now checks maintained source, the app, and tests for Any in function boundaries. Pytest treats warnings as errors, and the blanket deprecation-warning ignore is gone. The frozen competition tool checkout remains outside lint scope.
+
+## 2026-11-29: Show Field Notes evidence before the first question #decision
+
+Field Notes now shows the four retrieval corpora before a visitor starts a chat:
+the competition wiki, Discord notes, the recorded market, and code examples.
+The figure separates retrieved passages from replay results, so a generated
+answer and a replay of the recorded market are not presented as the same kind
+of evidence.
