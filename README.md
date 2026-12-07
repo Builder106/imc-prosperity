@@ -7,7 +7,7 @@
 </p>
 
 [![CI](https://github.com/Builder106/imc-prosperity/actions/workflows/ci.yml/badge.svg)](https://github.com/Builder106/imc-prosperity/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.11.5%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](#license)
 [![Live demo](https://img.shields.io/badge/demo-live-success.svg)](https://tradetell.streamlit.app)
 [![Built with Streamlit](https://img.shields.io/badge/built%20with-Streamlit-FF4B4B.svg)](https://streamlit.io)
@@ -78,7 +78,7 @@ the corpus.
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.11.5+
 - Installed dependencies (`uv sync --group dev`)
 - A Groq API key for Ask TradeTell ([console.groq.com/keys](https://console.groq.com/keys))
 
