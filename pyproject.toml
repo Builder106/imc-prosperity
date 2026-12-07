@@ -20,6 +20,7 @@ dependencies = [
     "pandas",
     "numpy",
     "sentence-transformers",
+    "torch",
     "beautifulsoup4",
     "jsonpickle",
     "scipy",
@@ -37,6 +38,16 @@ dev = [
 [tool.uv]
 package = false
 default-groups = ["dev"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' and platform_machine == 'aarch64'" },
+]
 
 [tool.setuptools]
 py-modules = []
