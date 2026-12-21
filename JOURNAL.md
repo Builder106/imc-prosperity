@@ -3,6 +3,10 @@
 > random notes on decisions, pivots, bugs, and whatever else is worth remembering later.
 > newest stuff at the top.
 
+## 2026-12-21: required Python 3.12 for dependency updates #decision
+
+Dependabot could not update NumPy 2.5.5 or SciPy 1.18.1 because the manifest still promised Python 3.11.5 support. Both releases require Python 3.12. Raised the minimum to match `.python-version`, regenerated the lockfile, and updated the setup requirements so dependency updates can resolve across every supported Python version.
+
 ## 2026-11-29: showed Field Notes evidence before the first question #decision
 
 Field Notes now lays out all four retrieval corpora (competition wiki, Discord notes, recorded market, and code examples) before you even ask anything, separating retrieved passages from replay results so nobody confuses an LLM answer with an actual market replay.
