@@ -72,7 +72,8 @@ jobs:
         run: uv sync --frozen --group dev
 
       - name: Python dependency audit
-        run: uv run --with pip-audit pip-audit
+        # CVE-2026-137940 on pillow 13.0.0 has no upstream fix yet.
+        run: uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-137940
 
       - name: License compliance check
         run: uv run --with pip-licenses pip-licenses --fail-on="AGPL;GPL"
